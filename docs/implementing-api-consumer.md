@@ -685,56 +685,32 @@ public async Task<ApiResult<Product>> CreateProductWithValidationAsync(CreatePro
 
 ### Retry Logic for Specific Scenarios
 
+`BaseApi<TOptions>` already retries null responses and statuses outside 200, 201, 204, 404, 401, 400,
+and 422. By default, it sends at most four times with 2/4/8-second backoff. `MaxRetryCount` is
+client-wide, and values less than or equal to zero select three retries rather than disabling them.
+Avoid wrapping execution in another retry loop, which can multiply sends.
+
+For a provider-documented permanent response, a typed client can veto retries for one call:
+
 ```csharp
-public class ResilientApiClient : BaseApi
-{
-    public async Task<ApiResult<T>> GetWithRetryAsync<T>(
-        string endpoint,
-        int maxRetries = 3,
-        CancellationToken cancellationToken = default)
-    {
-        for (int attempt = 1; attempt <= maxRetries; attempt++)
-        {
-            try
-            {
-                var request = await CreateRequestAsync(endpoint, Method.Get, cancellationToken);
-                var response = await ExecuteAsync(request, false, cancellationToken);
-                var result = response.ToApiResponse<T>();
-
-                // Success or non-retryable error
-                if (result.IsSuccess || !IsRetryableError(result.StatusCode))
-                {
-                    return result;
-                }
-
-                if (attempt < maxRetries)
-                {
-                    var delay = TimeSpan.FromSeconds(Math.Pow(2, attempt)); // Exponential backoff
-                    await Task.Delay(delay, cancellationToken);
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException && attempt < maxRetries)
-            {
-                var delay = TimeSpan.FromSeconds(Math.Pow(2, attempt));
-                await Task.Delay(delay, cancellationToken);
-            }
-        }
-
-        // All retries failed
-        var errorResponse = new ApiResponse<T>(new ApiError("RETRY_EXHAUSTED", "All retry attempts failed"));
-        return new ApiResult<T>(HttpStatusCode.InternalServerError, errorResponse);
-    }
-
-    private static bool IsRetryableError(HttpStatusCode statusCode)
-    {
-        return statusCode == HttpStatusCode.InternalServerError ||
-               statusCode == HttpStatusCode.BadGateway ||
-               statusCode == HttpStatusCode.ServiceUnavailable ||
-               statusCode == HttpStatusCode.GatewayTimeout ||
-               statusCode == HttpStatusCode.TooManyRequests;
-    }
-}
+var response = await ExecuteAsync(
+    request,
+    cancellationToken,
+    shouldRetryResponse: candidate =>
+        candidate.StatusCode != HttpStatusCode.Conflict ||
+        !IsKnownPermanentConflict(candidate));
 ```
+
+Supply `IsKnownPermanentConflict` using the provider's structured error contract, not exception text
+or a blanket status check. Some 409s represent temporary contention. Keep retries for missing or
+unrecognized error codes, and opt in only at the intended typed-client operation.
+
+The predicate is evaluated only for non-null responses the default policy would retry. `false`
+vetoes retry; `true` retains the existing decision and cannot enable retries for other statuses.
+Null-response retries, retry count, backoff, cancellation, and error mapping remain unchanged.
+Vetoed failures still throw `ApiHttpRequestException` with the original status and structured errors,
+so existing reconciliation can run immediately. Predicate exceptions propagate.
+The existing two-argument overload and other calls, including concurrent calls, are unaffected.
 
 ## Advanced Scenarios
 

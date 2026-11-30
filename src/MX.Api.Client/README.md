@@ -543,7 +543,9 @@ services.AddApiClient()
 
 ## Error Handling and Resilience
 
-The library includes built-in retry policies with exponential backoff for transient failures:
+`BaseApi<TOptions>` retries null responses and HTTP statuses other than 200, 201, 204, 404, 401, 400,
+and 422. The default is three retries after the initial send, waiting 2, 4, and 8 seconds.
+`MaxRetryCount` is client-wide; zero and negative values also select the default of three retries:
 
 ```csharp
 services.Configure<ApiClientOptions>(options =>
@@ -552,22 +554,30 @@ services.Configure<ApiClientOptions>(options =>
 });
 ```
 
-You can also customize the retry behavior:
+### Per-request retry veto
+
+Typed client implementations can stop retrying a known permanent response without changing other
+operations or client-wide defaults. Use the overload with a required third-argument response predicate:
 
 ```csharp
-// Custom retry policy
-services.AddApiClient()
-    .WithCustomRetryPolicy(retryCount => 
-        Policy
-            .Handle<HttpRequestException>()
-            .OrResult<RestResponse>(r => r.StatusCode == HttpStatusCode.TooManyRequests)
-            .WaitAndRetryAsync(
-                retryCount, 
-                retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)) + 
-                                TimeSpan.FromMilliseconds(Random.Shared.Next(0, 1000))
-            )
-    );
+var response = await ExecuteAsync(
+    request,
+    cancellationToken,
+    shouldRetryResponse: candidate =>
+        candidate.StatusCode != HttpStatusCode.Conflict ||
+        !IsKnownPermanentConflict(candidate));
 ```
+
+`IsKnownPermanentConflict` is a consumer-provided classifier for the provider's documented structured
+error code. Do not treat every 409 as permanent: the same status may represent transient lock contention.
+Unknown, missing, or unrecognized error codes should retain existing retries.
+
+The predicate runs only for non-null responses already eligible for retry. Returning `false` vetoes
+further retries for that response; returning `true` cannot broaden the default policy. Null-response
+retries, retry count, backoff, cancellation, and normal error handling remain unchanged.
+A vetoed 409 still throws `ApiHttpRequestException` with its status and structured errors.
+Predicate exceptions propagate rather than silently falling back to default behavior.
+Existing `ExecuteAsync(request, cancellationToken)` calls retain their behavior.
 
 ## Advanced Usage
 
