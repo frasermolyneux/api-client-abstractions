@@ -103,6 +103,7 @@ public class BaseApi<TOptions>
     private readonly ILogger<BaseApi<TOptions>> logger;
     private readonly IApiTokenProvider? apiTokenProvider;
     private readonly IRestClientService restClientService;
+    private readonly int maxRetryCount;
     private readonly AsyncRetryPolicy<RestResponse> retryPolicy;
 
     private static readonly HttpStatusCode[] SuccessStatusCodes = [HttpStatusCode.OK, HttpStatusCode.Created, HttpStatusCode.NoContent, HttpStatusCode.NotFound];
@@ -145,7 +146,8 @@ public class BaseApi<TOptions>
         Options = options;
 
         // Configure retry policy
-        retryPolicy = CreateRetryPolicy(Options.MaxRetryCount > 0 ? Options.MaxRetryCount : 3);
+        maxRetryCount = Options.MaxRetryCount > 0 ? Options.MaxRetryCount : 3;
+        retryPolicy = CreateRetryPolicy(maxRetryCount);
     }
 
     /// <summary>
@@ -173,12 +175,14 @@ public class BaseApi<TOptions>
     /// Creates a retry policy with exponential backoff for handling transient failures.
     /// </summary>
     /// <param name="retryCount">The maximum number of retry attempts.</param>
+    /// <param name="shouldRetryResponse">An optional predicate that can veto retries for eligible non-null responses.</param>
     /// <returns>A configured retry policy.</returns>
-    private AsyncRetryPolicy<RestResponse> CreateRetryPolicy(int retryCount)
+    private AsyncRetryPolicy<RestResponse> CreateRetryPolicy(int retryCount, Func<RestResponse, bool>? shouldRetryResponse = null)
     {
         return Policy
             .HandleResult<RestResponse>(r =>
-                r is null || !NoRetryStatusCodes.Contains(r.StatusCode))
+                r is null || (!NoRetryStatusCodes.Contains(r.StatusCode)
+                    && (shouldRetryResponse is null || shouldRetryResponse(r))))
             .WaitAndRetryAsync(
                 retryCount,
                 retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)),
@@ -328,7 +332,43 @@ public class BaseApi<TOptions>
     /// <exception cref="OperationCanceledException">Thrown when the operation is canceled.</exception>
     /// <exception cref="HttpRequestException">Thrown when the request fails with an unexpected status code.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the request fails due to validation errors.</exception>
-    public async Task<RestResponse> ExecuteAsync(RestRequest request, CancellationToken cancellationToken = default)
+    public Task<RestResponse> ExecuteAsync(RestRequest request, CancellationToken cancellationToken = default) =>
+        ExecuteCoreAsync(request, retryPolicy, cancellationToken);
+
+    /// <summary>
+    /// Executes the REST request with a response predicate that can veto retries for this call only.
+    /// </summary>
+    /// <param name="request">The REST request to execute.</param>
+    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+    /// <param name="shouldRetryResponse">
+    /// A predicate invoked only for non-null responses that the default policy would retry.
+    /// Return false to stop retrying that response, or true to retain the default retry behavior.
+    /// </param>
+    /// <returns>A task representing the asynchronous operation, containing the REST response.</returns>
+    /// <remarks>
+    /// The predicate cannot make an otherwise non-retryable response retryable or suppress null-response retries.
+    /// Retry count and backoff are unchanged. Responses still undergo normal error handling, including when a retry
+    /// is vetoed. Predicate exceptions propagate to the caller. Other calls on this client are unaffected.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Thrown if the request or predicate is null.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when the operation is canceled.</exception>
+    /// <exception cref="HttpRequestException">Thrown when the request fails with an unexpected status code.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the request fails due to validation errors.</exception>
+    public async Task<RestResponse> ExecuteAsync(
+        RestRequest request,
+        CancellationToken cancellationToken,
+        Func<RestResponse, bool> shouldRetryResponse)
+    {
+        ArgumentNullException.ThrowIfNull(shouldRetryResponse);
+
+        return await ExecuteCoreAsync(
+            request, CreateRetryPolicy(maxRetryCount, shouldRetryResponse), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<RestResponse> ExecuteCoreAsync(
+        RestRequest request,
+        AsyncRetryPolicy<RestResponse> requestRetryPolicy,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
@@ -336,7 +376,7 @@ public class BaseApi<TOptions>
         try
         {
             // Execute the request with retry policy
-            var response = await retryPolicy.ExecuteAsync(
+            var response = await requestRetryPolicy.ExecuteAsync(
                 async (token) => await restClientService.ExecuteAsync(Options.BaseUrl, request, token).ConfigureAwait(false),
                 cancellationToken).ConfigureAwait(false);
 
