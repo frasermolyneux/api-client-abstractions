@@ -4,7 +4,7 @@ This repository publishes the shared `MX.Api.*` libraries used for response enve
 
 ## Runtime and layout
 
-- SDK: `10.0.301` from `global.json`; package and test projects target `net9.0` and `net10.0`.
+- SDK: `11.0.101` from `global.json`; package and test projects target `net10.0` and `net11.0`.
 - Solution: `src/MX.Api.Abstractions.slnx`.
 - Packages: `src/MX.Api.Abstractions`, `src/MX.Api.Client`, and `src/MX.Api.Web.Extensions`.
 - Unit tests use matching `*.Tests` projects; integration coverage is isolated in `src/MX.Api.IntegrationTests`.

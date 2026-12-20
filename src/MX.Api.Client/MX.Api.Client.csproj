@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>MX.Api.Client</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,7 +11,7 @@
     <PackageId>MX.Api.Client</PackageId>
     <Product>Molyneux.IO API Abstractions</Product>
     <Title>API Abstractions - REST Client Implementation</Title>
-    <Description>Resilient, authenticated REST API client library for modern .NET (net9/net10) applications. Provides base classes, token management, authentication, retry policies, and standardized error handling for building robust API clients.</Description>
+    <Description>Resilient, authenticated REST API client library for modern .NET (net10/net11) applications. Provides base classes, token management, authentication, retry policies, and standardized error handling for building robust API clients.</Description>
     <PackageProjectUrl>https://github.com/frasermolyneux/api-client-abstractions</PackageProjectUrl>
     <RepositoryUrl>https://github.com/frasermolyneux/api-client-abstractions</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -28,7 +28,6 @@
 	<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
   <PackageReference Include="MX.Caching" Version="0.1.10" />
   <PackageReference Include="MX.Caching.Abstractions" Version="0.1.10" />
-  <PackageReference Include="System.Text.Json" Version="10.0.16" />
 	<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 	<PackageReference Include="Polly" Version="8.9.1" />
 	<PackageReference Include="RestSharp" Version="114.1.0" />

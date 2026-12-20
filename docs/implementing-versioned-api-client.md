@@ -13,7 +13,7 @@ The versioned API pattern allows you to organize your API client around differen
 
 ### Package Versioning & Multi-targeting
 
-- **Framework support** – All MX.Api packages now multi-target `net9.0` and `net10.0`, so you can adopt the next .NET wave (including previews) without changing dependencies.
+- **Framework support** – All MX.Api packages multi-target `net10.0` and `net11.0`. .NET 9 consumers must upgrade their runtime or remain on a prior compatible package version.
 - **Preview builds** – Every non-tag build published from `feature/*` branches lands on NuGet with a `-preview` suffix so you can validate changes early in lower environments.
 - **Stable releases** – Merges into `main` automatically compute the next `v<major.minor.patch>` tag (you can still create manual tags when needed); the downstream release workflow attaches to that CI run, reuses the exact artifact it produced, and publishes it so the tag text and embedded package version always align.
 - **Automation** – The shared GitHub Actions install each requested SDK and build/test every target framework before uploading artifacts, ensuring parity between preview and production releases.
