@@ -142,35 +142,12 @@ public class ClientCredentialProvider : ITokenCredentialProvider
             LogCreatingClientSecretCredential(log, options.ClientId, options.TenantId, null);
         }
 
-        // Get the client secret securely - it will be automatically cleared from memory
+        // Azure.Identity retains this string for subsequent token requests.
         var clientSecret = options.GetClientSecretAsString();
 
-        try
-        {
-            // Creating ClientSecretCredential is not an async operation,
-            // but we wrap it in a Task to conform to the async interface pattern
-            return Task.FromResult<TokenCredential>(
-                tokenCredentialOptions is ClientSecretCredentialOptions clientSecretOptions
-                    ? new ClientSecretCredential(options.TenantId, options.ClientId, clientSecret, clientSecretOptions)
-                    : new ClientSecretCredential(options.TenantId, options.ClientId, clientSecret));
-        }
-        finally
-        {
-            // Clear the client secret from memory immediately after use
-            if (!string.IsNullOrEmpty(clientSecret))
-            {
-                // Zero out the string in memory (best effort)
-                unsafe
-                {
-                    fixed (char* ptr = clientSecret)
-                    {
-                        for (var i = 0; i < clientSecret.Length; i++)
-                        {
-                            ptr[i] = '\0';
-                        }
-                    }
-                }
-            }
-        }
+        return Task.FromResult<TokenCredential>(
+            tokenCredentialOptions is ClientSecretCredentialOptions clientSecretOptions
+                ? new ClientSecretCredential(options.TenantId, options.ClientId, clientSecret, clientSecretOptions)
+                : new ClientSecretCredential(options.TenantId, options.ClientId, clientSecret));
     }
 }

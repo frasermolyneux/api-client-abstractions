@@ -168,6 +168,12 @@ builder.Services.Configure<ApiClientOptions>(options => options
         clientSecret: "your-client-secret"));
 ```
 
+The options copy the secret into a mutable buffer, which is cleared when replaced or disposed.
+Dispose options when they are no longer needed. Azure.Identity requires a string and retains it
+for later token requests; disposing the options does not clear that string or other copies.
+Managed strings cannot be reliably erased, so prefer managed identity where available and avoid
+logging secrets or storing them in source code.
+
 ### 5. Multiple Authentication Methods
 
 ```csharp
