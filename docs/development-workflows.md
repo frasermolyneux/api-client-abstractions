@@ -5,7 +5,7 @@ NuGet-focused repository for shared API client abstractions and web extensions. 
 ## Branch Strategy & Triggers
 
 ### Feature Development (feature/*, bugfix/*, hotfix/*)
-- **build-and-test.yml**: Runs on push; executes dotnet-ci and the runtime integration suite across net9.0/net10.0. No publishing.
+- **build-and-test.yml**: Runs on push; executes dotnet-ci and the runtime integration suite across net10.0/net11.0. No publishing.
 
 ### Pull Requests → main
 - **pr-verify.yml**: Runs on PR open/update/reopen/ready for review; executes dotnet-ci and the runtime integration suite for the solution. No NuGet publishing or tagging.

@@ -1,13 +1,13 @@
 # NuGet Package Maintenance
 
-This repository targets both `net9.0` and `net10.0`. For the overall .NET support strategy and framework policy, see [dotnet-support-strategy.md](dotnet-support-strategy.md).
+This repository targets both `net10.0` and `net11.0`. For the overall .NET support strategy and framework policy, see [dotnet-support-strategy.md](dotnet-support-strategy.md).
 
 This page captures the automation that already exists and the non-standard manual process that can be used when Dependabot cannot unblock an update quickly enough.
 
 ## Default Path: Dependabot
 
 - `.github/dependabot.yml` schedules daily `nuget` scans over `src/`, so each library receives upgrade PRs automatically.
-- Accept Dependabot PRs whenever possible. They already run the full CI matrix, ensuring `net9.0`/`net10.0` builds remain healthy.
+- Accept Dependabot PRs whenever possible. They already run the full CI matrix, ensuring `net10.0`/`net11.0` builds remain healthy.
 - If a dependency requires coordination across multiple repositories or needs additional context (e.g., SDK preview alignment), leave the manual flow below as a last resort and document the rationale in the PR.
 
 ## Non-Standard Manual Script
@@ -21,7 +21,7 @@ What the script does:
 
 1. Restores the local `.config/dotnet-tools.json` manifest and installs `dotnet-outdated-tool`.
 2. Executes `dotnet-outdated --upgrade` against `src/MX.Api.Abstractions.slnx`, ensuring both target frameworks receive the same versions (the tool does not touch lock files; this repo relies on PackageReference flow only). Any tool failure stops the script immediately so you can resolve TFM-specific issues before proceeding.
-3. Builds and tests the solution (skipping `IntegrationTests`) so regressions in either `net9.0` or `net10.0` are caught immediately.
+3. Builds and tests the solution (skipping `IntegrationTests`) so regressions in either `net10.0` or `net11.0` are caught immediately.
 
 ### Optional Parameters
 
@@ -39,11 +39,11 @@ The script updates project files in-place; review the diffs locally and open a s
 Some dependencies publish different major versions per TFM (e.g., ASP.NET test host packages). Use conditional `ItemGroup` blocks to pin the correct line for each target framework:
 
 ```xml
-<ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
-	<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.11" />
-</ItemGroup>
 <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-	<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+	<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+</ItemGroup>
+<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+	<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
 </ItemGroup>
 ```
 

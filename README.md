@@ -17,7 +17,7 @@
 * [Dotnet Support Strategy](docs/dotnet-support-strategy.md) - Target framework policy and dependency management
 
 ## Overview
-MX API Abstractions delivers shared response envelopes, RestSharp-based API clients, and ASP.NET Core extensions so providers and consumers follow the same conventions. Packages multi-target net9.0 and net10.0, layering Polly retries and Entra ID or API key authentication through a configurable options builder. Documentation in docs/ captures API design patterns, client/provider guidance, and release practices to keep integrations consistent.
+MX API Abstractions delivers shared response envelopes, RestSharp-based API clients, and ASP.NET Core extensions so providers and consumers follow the same conventions. Packages multi-target net10.0 and net11.0, layering Polly retries and Entra ID or API key authentication through a configurable options builder. .NET 9 consumers must upgrade their runtime or remain on a prior compatible package version. Documentation in docs/ captures API design patterns, client/provider guidance, and release practices to keep integrations consistent.
 
 ## NuGet Packages
 

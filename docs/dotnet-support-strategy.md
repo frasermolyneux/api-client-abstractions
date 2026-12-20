@@ -2,13 +2,14 @@
 
 ## Target Frameworks
 
-This library targets **.NET 9** and **.NET 10**. All projects multi-target `net9.0` and `net10.0`:
+This library targets **.NET 10** and **.NET 11**. All projects multi-target `net10.0` and `net11.0`:
 
 ```xml
-<TargetFrameworks>net9.0;net10.0</TargetFrameworks>
+<TargetFrameworks>net10.0;net11.0</TargetFrameworks>
 ```
 
 This allows a single NuGet package to serve both runtimes without separate distributions.
+.NET 9 consumers must upgrade their runtime or remain on a prior compatible package version.
 
 ## Dependency Management
 
@@ -24,19 +25,19 @@ Most dependencies work across both frameworks without conditional logic:
 </ItemGroup>
 ```
 
-Use stable releases compatible with both `net9.0` and `net10.0`.
+Use stable releases compatible with both `net10.0` and `net11.0`.
 
 ### Conditional References
 
 Only use conditional references when a package requires it (e.g., ASP.NET Core test packages that version-match the framework):
 
 ```xml
-<ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
-  <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.12" />
+<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
 </ItemGroup>
 
-<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-  <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.2" />
+<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+  <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
 </ItemGroup>
 ```
 
@@ -76,8 +77,8 @@ GitHub Actions workflows install both SDK versions and run builds/tests for both
   with:
     test-reporting: "true"
     dotnet-version: |
-      9.0.x
       10.0.x
+      11.0.x
     src-folder: "src"
 ```
 
