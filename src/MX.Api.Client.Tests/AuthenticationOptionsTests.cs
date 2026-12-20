@@ -1,4 +1,5 @@
 using MX.Api.Client.Configuration;
+using System.Reflection;
 using Xunit;
 
 namespace MX.Api.Client.Tests;
@@ -149,5 +150,27 @@ public class AuthenticationOptionsTests
         options.Dispose();
         Assert.False(options.HasClientSecret);
         Assert.Equal(string.Empty, options.GetClientSecretAsString());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ClientCredentialAuthenticationOptions_Dispose_ClearsOwnedBuffer(bool disposing)
+    {
+        var options = new FinalizableClientCredentialOptions();
+        options.SetClientSecret("synthetic-secret");
+        var field = typeof(ClientCredentialAuthenticationOptions).GetField("_clientSecretBuffer", BindingFlags.NonPublic | BindingFlags.Instance);
+        var buffer = Assert.IsType<char[]>(field!.GetValue(options));
+
+        options.Release(disposing);
+
+        Assert.All(buffer, character => Assert.Equal('\0', character));
+        Assert.False(options.HasClientSecret);
+        options.Dispose();
+    }
+
+    private sealed class FinalizableClientCredentialOptions : ClientCredentialAuthenticationOptions
+    {
+        public void Release(bool disposing) => Dispose(disposing);
     }
 }

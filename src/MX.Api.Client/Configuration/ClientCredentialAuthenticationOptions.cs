@@ -51,7 +51,8 @@ public class ClientCredentialAuthenticationOptions : EntraIdAuthenticationOption
     }
 
     /// <summary>
-    /// Gets the client secret as a plain string. The returned string should be used immediately and cleared from memory.
+    /// Gets the client secret as a plain string. The returned immutable string cannot be reliably cleared from memory
+    /// and may be retained by its consumer.
     /// </summary>
     /// <returns>The client secret as a plain string, or empty string if not set.</returns>
     public string GetClientSecretAsString()
@@ -76,16 +77,13 @@ public class ClientCredentialAuthenticationOptions : EntraIdAuthenticationOption
     {
         if (!_disposed)
         {
-            if (disposing)
-            {
-                ClearClientSecretBuffer();
-            }
+            ClearClientSecretBuffer();
             _disposed = true;
         }
     }
 
     /// <summary>
-    /// Finalizer to ensure the client secret buffer is cleared even if Dispose is not called.
+    /// Finalizer that clears the secret buffer if the options were not disposed.
     /// </summary>
     ~ClientCredentialAuthenticationOptions()
     {
