@@ -7,8 +7,8 @@ NuGet-focused repository for shared API client abstractions and web extensions. 
 ### Feature Development (feature/*, bugfix/*, hotfix/*)
 - **build-and-test.yml**: Runs on push; executes dotnet-ci and the runtime integration suite across net10.0/net11.0. No publishing.
 
-### Pull Requests → main
-- **pr-verify.yml**: Runs on PR open/update/reopen/ready for review; executes dotnet-ci and the runtime integration suite for the solution. No NuGet publishing or tagging.
+### Pull Requests
+- **pr-verify.yml**: Triggers on `opened`, `synchronize`, `reopened`, and `ready_for_review` for any target branch. Adding or removing labels neither starts a run nor cancels one in progress. Non-draft PRs run dotnet-ci and the runtime integration suite for the solution. No NuGet publishing or tagging.
 
 ### Main Branch (on merge)
 - **release-version-and-tag.yml**: Triggered by push to `main` affecting `src/**` or manual dispatch. Computes Nerdbank.GitVersioning output, reruns dotnet-ci with `BUILD_VERSION_OVERRIDE`, and creates `v<SemVer>` tag only for public releases.
@@ -37,7 +37,7 @@ dotnet test src/MX.Api.Abstractions.slnx --filter "FullyQualifiedName~Integratio
 | Scenario                | Workflow                | Trigger                           | Notes                        |
 | ----------------------- | ----------------------- | --------------------------------- | ---------------------------- |
 | Feature commit          | build-and-test          | Push to feature/bugfix/hotfix     | Build/test only              |
-| PR validation           | pr-verify               | PR to main                        | Build/test only              |
+| PR validation           | pr-verify               | Open, push commits, reopen, mark ready | Non-draft PRs only; no publishing |
 | Version + tag           | release-version-and-tag | Push to main (src/**) / manual    | Tags only on public releases |
 | Publish to NuGet        | release-publish-nuget   | workflow_run (version+tag)        | Requires v* tag + NuGet env + OIDC username |
 | Code quality & scanning | codequality             | Schedule / push main / PR to main | SonarCloud + CodeQL checks   |
