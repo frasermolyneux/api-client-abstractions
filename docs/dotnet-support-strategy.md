@@ -9,7 +9,7 @@ This library targets **.NET 10** and **.NET 11**. All projects multi-target `net
 ```
 
 This allows a single NuGet package to serve both runtimes without separate distributions.
-.NET 9 consumers must upgrade their runtime or remain on a prior compatible package version.
+The supported runtimes are .NET 10 and .NET 11.
 
 ## Dependency Management
 
