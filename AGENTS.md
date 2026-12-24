@@ -2,6 +2,8 @@
 
 Shared .NET libraries for API response envelopes, typed client execution, and ASP.NET response mapping. The repository publishes `MX.Api.Abstractions`, `MX.Api.Client`, and `MX.Api.Web.Extensions`.
 
+Follow the shared [delivery workflow](https://github.com/frasermolyneux/.github/blob/main/docs/delivery-workflow.md).
+
 ## Locations
 
 - Solution and projects: `src/MX.Api.Abstractions.slnx`
